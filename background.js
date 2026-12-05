@@ -3,16 +3,16 @@ import { hostPermission, pageAddress, requestSession, savePage, serverAddress } 
 // Keep the request independent of the popup, and coalesce repeated clicks.
 const pending = new Map();
 async function permittedServer() {
-  const { server: configured } = await chrome.storage.local.get("server");
+  const { server: configured } = await browser.storage.local.get("server");
   if (!configured) return;
   const server = serverAddress(configured);
-  if (await chrome.permissions.contains({ origins: [hostPermission(server)] })) return server;
+  if (await browser.permissions.contains({ origins: [hostPermission(server)] })) return server;
 }
 
 async function save(tabId) {
   const server = await permittedServer();
   if (!server) return { status: "setup" };
-  const tab = await chrome.tabs.get(tabId);
+  const tab = await browser.tabs.get(tabId);
   const url = pageAddress(tab.url || "");
   const key = JSON.stringify([server, url]);
   if (pending.has(key)) return pending.get(key);
@@ -27,8 +27,8 @@ async function session(expectedServer, method) {
   return { status: await requestSession(server, method) };
 }
 
-chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("popup.html")) return;
+browser.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id !== browser.runtime.id || sender.url !== browser.runtime.getURL("popup.html")) return;
   if (message?.type === "save" && Number.isInteger(message.tabId)) {
     save(message.tabId).then(respond, (error) => respond({ status: "error", message: error.message || "Could not save. Try again." }));
   } else if (message?.type === "session" || message?.type === "sign-out") {

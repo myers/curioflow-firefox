@@ -8,8 +8,8 @@ function showStatus(message, state) {
   status.textContent = message;
 }
 
-login.onclick = () => chrome.tabs.create({ url: `${savedServer}/login` });
-chrome.storage.local.get("server").then(({ server }) => {
+login.onclick = () => browser.tabs.create({ url: `${savedServer}/login` });
+browser.storage.local.get("server").then(({ server }) => {
   input.value = server || "";
   if (!server) return;
   try {
@@ -27,9 +27,9 @@ document.getElementById("settings-form").onsubmit = async (event) => {
   try {
     const server = serverAddress(input.value);
     // Request permission directly within this user gesture.
-    const granted = await chrome.permissions.request({ origins: [hostPermission(server)] });
+    const granted = await browser.permissions.request({ origins: [hostPermission(server)] });
     if (!granted) throw new Error("Saving articles requires access to this server. Save your settings again and grant access.");
-    await chrome.storage.local.set({ server });
+    await browser.storage.local.set({ server });
     savedServer = server;
     input.value = server;
     login.hidden = false;

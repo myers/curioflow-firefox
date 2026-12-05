@@ -6,9 +6,10 @@ toolbar button (or press Alt+Shift+S) to send the current page to your
 self-hosted [Curioflow](https://github.com/zellux/curioflow-web) server, then
 open it there to read.
 
-The code is upstream's; only the manifest and one Chrome-specific message differ. Firefox runs
-Manifest V3 background code as `background.scripts`, not a service worker,
-and needs a `gecko` ID.
+The code is upstream's, adapted to Firefox: it calls the `browser.*`
+WebExtension API instead of `chrome.*`, says "this browser" where upstream says
+"this Chrome profile", and the manifest runs the background as `scripts` (not
+a service worker) and adds a `gecko` ID.
 
 ## Use
 

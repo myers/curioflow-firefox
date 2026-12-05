@@ -30,7 +30,7 @@ const signedOut = {
   message: "Sign in to Curioflow in this browser, then reopen the extension."
 };
 
-$("settings").onclick = () => chrome.runtime.openOptionsPage();
+$("settings").onclick = () => browser.runtime.openOptionsPage();
 $("primary").onclick = () => action?.();
 $("retry").onclick = () => save();
 $("sign-out").onclick = () => signOut();
@@ -60,11 +60,11 @@ function render(result) {
   $("feedback").setAttribute("aria-busy", String(loading));
 
   if (result.status === "setup") {
-    action = () => chrome.runtime.openOptionsPage();
+    action = () => browser.runtime.openOptionsPage();
   } else if (result.status === "auth") {
-    action = () => chrome.tabs.create({ url: `${server}/login` });
+    action = () => browser.tabs.create({ url: `${server}/login` });
   } else {
-    action = articleUrl ? () => chrome.tabs.create({ url: articleUrl }) : undefined;
+    action = articleUrl ? () => browser.tabs.create({ url: articleUrl }) : undefined;
   }
 }
 
@@ -73,7 +73,7 @@ async function save() {
   render({ status: "loading" });
   let result;
   try {
-    result = await chrome.runtime.sendMessage({ type: "save", tabId });
+    result = await browser.runtime.sendMessage({ type: "save", tabId });
   } catch {
     result = { status: "error", message: "Could not reach the extension’s background worker. Close the popup and try again." };
   }
@@ -82,7 +82,7 @@ async function save() {
 
 async function sessionMessage(type) {
   try {
-    return (await chrome.runtime.sendMessage({ type, server })).status;
+    return (await browser.runtime.sendMessage({ type, server })).status;
   } catch {
     return "error";
   }
@@ -123,7 +123,7 @@ async function signOut() {
 }
 
 async function initialize() {
-  const { server: configured } = await chrome.storage.local.get("server");
+  const { server: configured } = await browser.storage.local.get("server");
   if (!configured) {
     render({ status: "setup" });
     return;
@@ -139,7 +139,7 @@ async function initialize() {
   serverLabel.title = server;
   $("server-info").hidden = false;
   renderSession("checking");
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (!Number.isInteger(tab?.id) || !/^https?:\/\//i.test(tab?.url || "")) {
     await renderWithSession({ status: "error", message: "Open an HTTP or HTTPS page, then click the extension icon again." });
     return;

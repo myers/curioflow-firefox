@@ -12,7 +12,7 @@ test("server and page addresses preserve ports and paths but reject unsafe input
   assert.equal(serverAddress("https://example.com/reader/home"), "https://example.com/reader/home");
   assert.equal(hostPermission("https://reader.test:8443"), "https://reader.test/*");
   for (const url of ["example.com", "file:///tmp", "https://user:pass@example.com", "https://example.com?token=abc", "https://example.com/#foo"]) assert.throws(() => serverAddress(url));
-  for (const url of ["chrome://extensions", "file:///tmp/x", "javascript:alert(1)", "https://user:pass@example.com"]) assert.throws(() => pageAddress(url));
+  for (const url of ["about:addons", "file:///tmp/x", "javascript:alert(1)", "https://user:pass@example.com"]) assert.throws(() => pageAddress(url));
   assert.equal(pageAddress("http://example.com/story"), "http://example.com/story");
   assert.equal(pageAddress("https://example.com/story?a=1#part"), "https://example.com/story?a=1#part");
 });
@@ -80,18 +80,18 @@ test("worker merges in-flight saves and rejects messages from other pages", asyn
   let listener;
   let finish;
   let calls = 0;
-  const chrome = {
+  const browser = {
     storage: { local: { get: async () => ({ server: "https://reader.test" }) } },
     permissions: { contains: async () => true },
     tabs: { get: async () => ({ url: "https://example.com/article", title: "Current tab title" }) },
-    runtime: { id: "extension", getURL: (p) => `chrome-extension://extension/${p}`, onMessage: { addListener: (fn) => { listener = fn; } } }
+    runtime: { id: "extension", getURL: (p) => `moz-extension://extension/${p}`, onMessage: { addListener: (fn) => { listener = fn; } } }
   };
   const source = await readFile(new URL("background.js", import.meta.url), "utf8");
   vm.runInNewContext(source.replace(/^import .*;\n/, ""), {
-    chrome, hostPermission, pageAddress, serverAddress,
+    browser, hostPermission, pageAddress, serverAddress,
     savePage: (_server, _url, title) => { assert.equal(title, "Current tab title"); calls++; return new Promise((resolve) => { finish = resolve; }); }
   });
-  const sender = { id: "extension", url: chrome.runtime.getURL("popup.html") };
+  const sender = { id: "extension", url: browser.runtime.getURL("popup.html") };
   const send = () => new Promise((resolve) => assert.equal(listener({ type: "save", tabId: 1 }, sender, resolve), true));
   const a = send(); const b = send();
   await new Promise((resolve) => setImmediate(resolve));
@@ -106,12 +106,12 @@ for (const [status, heading] of [["saved", "Saved to Curioflow"], ["already-save
     const dom = new JSDOM(await readFile(new URL("popup.html", import.meta.url), "utf8"));
     const opened = [];
     const requests = [];
-    const chrome = {
+    const browser = {
       storage: { local: { get: async () => ({ server: "https://reader.test" }) } },
       tabs: { query: async () => [{ id: 7, url: "https://example.com/story" }], create: (args) => opened.push(args) },
       runtime: { sendMessage: async (message) => { requests.push(message); return { status, title: "<img src=x onerror=alert(1)>", articleUrl: "https://reader.test/item/123" }; } }
     };
-    vm.runInNewContext((await readFile(new URL("popup.js", import.meta.url), "utf8")).replace(/^import .*;\n/, ""), { document: dom.window.document, chrome, serverAddress });
+    vm.runInNewContext((await readFile(new URL("popup.js", import.meta.url), "utf8")).replace(/^import .*;\n/, ""), { document: dom.window.document, browser, serverAddress });
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(requests.length, 1);
     assert.equal(requests[0].tabId, 7);
@@ -131,12 +131,12 @@ for (const [status, heading] of [["saved", "Saved to Curioflow"], ["already-save
 test("popup authentication recovery opens the login for a previously saved home URL", async () => {
   const dom = new JSDOM(await readFile(new URL("popup.html", import.meta.url), "utf8"));
   let opened;
-  const chrome = {
+  const browser = {
     storage: { local: { get: async () => ({ server: "https://reader.test:8443/home" }) } },
     tabs: { query: async () => [{ id: 1, url: "https://example.com" }], create: ({ url }) => { opened = url; } },
     runtime: { sendMessage: async () => ({ status: "auth", message: "Please sign in." }) }
   };
-  vm.runInNewContext((await readFile(new URL("popup.js", import.meta.url), "utf8")).replace(/^import .*;\n/, ""), { document: dom.window.document, chrome, serverAddress });
+  vm.runInNewContext((await readFile(new URL("popup.js", import.meta.url), "utf8")).replace(/^import .*;\n/, ""), { document: dom.window.document, browser, serverAddress });
   await new Promise((resolve) => setImmediate(resolve));
   dom.window.document.getElementById("primary").click();
   assert.equal(opened, "https://reader.test:8443/login");
@@ -151,9 +151,9 @@ test("popup checks the session on an unsupported tab and allows retrying a faile
   const { document } = dom.window;
   const server = "https://reader.test";
   let signOutAttempts = 0;
-  const chrome = {
+  const browser = {
     storage: { local: { get: async () => ({ server }) } },
-    tabs: { query: async () => [{ id: 1, url: "chrome://extensions" }] },
+    tabs: { query: async () => [{ id: 1, url: "about:addons" }] },
     runtime: { sendMessage: async (message) => {
       assert.equal(message.server, server);
       if (message.type === "session") return { status: "signed-in" };
@@ -163,7 +163,7 @@ test("popup checks the session on an unsupported tab and allows retrying a faile
     } }
   };
   const source = await readFile(new URL("popup.js", import.meta.url), "utf8");
-  vm.runInNewContext(source.replace(/^import .*;\n/, ""), { document, chrome, serverAddress });
+  vm.runInNewContext(source.replace(/^import .*;\n/, ""), { document, browser, serverAddress });
   const settled = () => new Promise((resolve) => setImmediate(resolve));
   await settled();
 
@@ -189,7 +189,7 @@ test("popup checks the session on an unsupported tab and allows retrying a faile
 test("popup directs a saved HTTP server configuration back to settings", async () => {
   const dom = new JSDOM(await readFile(new URL("popup.html", import.meta.url), "utf8"));
   let openedSettings = false;
-  const chrome = {
+  const browser = {
     storage: { local: { get: async () => ({ server: "http://localhost:3000" }) } },
     tabs: { query: async () => assert.fail("Should not read the current tab") },
     runtime: {
@@ -199,7 +199,7 @@ test("popup directs a saved HTTP server configuration back to settings", async (
   };
   const source = await readFile(new URL("popup.js", import.meta.url), "utf8");
   const { document } = dom.window;
-  vm.runInNewContext(source.replace(/^import .*;\n/, ""), { document, chrome, serverAddress });
+  vm.runInNewContext(source.replace(/^import .*;\n/, ""), { document, browser, serverAddress });
   await new Promise((resolve) => setImmediate(resolve));
   assert.match(document.getElementById("message").textContent, /Use an HTTPS server address/);
   document.getElementById("primary").click();
