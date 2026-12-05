@@ -1,0 +1,13 @@
+{
+  "name": "curioflow-firefox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test extension.test.mjs",
+    "lint": "web-ext lint --ignore-files extension.test.mjs package.json pnpm-lock.yaml build.sh README.md"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1",
+    "web-ext": "^8.10.0"
+  }
+}
