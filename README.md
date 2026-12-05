@@ -6,7 +6,7 @@ toolbar button (or press Alt+Shift+S) to send the current page to your
 self-hosted [Curioflow](https://github.com/zellux/curioflow-web) server, then
 open it there to read.
 
-The code is upstream's, unchanged; only the manifest differs. Firefox runs
+The code is upstream's; only the manifest and one Chrome-specific message differ. Firefox runs
 Manifest V3 background code as `background.scripts`, not a service worker,
 and needs a `gecko` ID.
 

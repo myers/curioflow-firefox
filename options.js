@@ -33,7 +33,7 @@ document.getElementById("settings-form").onsubmit = async (event) => {
     savedServer = server;
     input.value = server;
     login.hidden = false;
-    showStatus("Settings saved. Sign in using this Chrome profile, then open a page and click the extension icon.", "saved");
+    showStatus("Settings saved. Sign in to Curioflow in this browser, then open a page and click the extension icon.", "saved");
   } catch (error) { showStatus(error.message || "Could not save settings. Try again.", "error"); }
   finally { submit.disabled = false; }
 };
